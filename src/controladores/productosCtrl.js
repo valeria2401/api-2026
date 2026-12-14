@@ -32,19 +32,18 @@ export const postProducto = async (req, res) => {
         const {
             prod_codigo,
             prod_nombre,
-            prod_descripcion,
-            prod_stock,
-            prod_stock_minimo,
-            prod_precio,
-            prod_activo
+            prod_descripcion = '',
+            prod_stock = 0,
+            prod_stock_minimo = 0,
+            prod_precio = 0,
+            prod_activo = 1,
+            prod_imagen = null
         } = req.body;
 
+        const baseUrl = `${req.protocol}://${req.get('host')}`;
         const imagen = req.file
-            ? `/uploads/${req.file.filename}`
-            : null;
-
-        //console.log("Datos del producto:", req.body);
-        //console.log("Archivo de imagen:", req.file);
+            ? `${baseUrl}/uploads/${req.file.filename}`
+            : (prod_imagen || null);
 
         const [result] = await conmysql.query(
             `INSERT INTO productos (
@@ -72,6 +71,7 @@ export const postProducto = async (req, res) => {
         return res.status(201).json({
             ok: true,
             id: result.insertId,
+            prod_imagen: imagen,
             message: "Producto creado con éxito"
         });
     } catch (error) {
@@ -88,10 +88,44 @@ export const postProducto = async (req, res) => {
 export const putProducto = async (req, res) => {
     try {
         const { id } = req.params;
-        const { prod_codigo, prod_nombre, prod_stock, prod_precio, prod_activo, prod_imagen } = req.body;
+        const {
+            prod_codigo,
+            prod_nombre,
+            prod_descripcion,
+            prod_stock,
+            prod_stock_minimo,
+            prod_precio,
+            prod_activo,
+            prod_imagen
+        } = req.body;
+
+        const baseUrl = `${req.protocol}://${req.get('host')}`;
+        const imagenFinal = req.file
+            ? `${baseUrl}/uploads/${req.file.filename}`
+            : prod_imagen;
+
         const [result] = await conmysql.query(
-            'UPDATE productos SET prod_codigo = ?, prod_nombre = ?, prod_stock = ?, prod_precio = ?, prod_activo = ?, prod_imagen = ? WHERE prod_id = ?',
-            [prod_codigo, prod_nombre, prod_stock, prod_precio, prod_activo, prod_imagen, id]
+            `UPDATE productos SET
+                prod_codigo = ?,
+                prod_nombre = ?,
+                prod_descripcion = ?,
+                prod_stock = ?,
+                prod_stock_minimo = ?,
+                prod_precio = ?,
+                prod_activo = ?,
+                prod_imagen = ?
+            WHERE prod_id = ?`,
+            [
+                prod_codigo,
+                prod_nombre,
+                prod_descripcion,
+                prod_stock,
+                prod_stock_minimo,
+                prod_precio,
+                prod_activo,
+                imagenFinal,
+                id
+            ]
         );
 
         if (result.affectedRows <= 0) return res.status(404).json({ message: "Producto no encontrado" });
